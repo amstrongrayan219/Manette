@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -27,12 +30,15 @@ jobs:
           Expand-Archive pt.zip -DestinationPath pt
           Copy-Item pt/platform-tools/adb.exe, pt/platform-tools/AdbWinApi.dll, pt/platform-tools/AdbWinUsbApi.dll out/
 
-      - name: Publier le résultat
-        uses: actions/upload-artifact@v4
+      - name: Créer le zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path out/PhoneGamepad.exe, out/adb.exe, out/AdbWinApi.dll, out/AdbWinUsbApi.dll -DestinationPath PhoneGamepad-win-x64.zip
+
+      - name: Publier une Release (lien de téléchargement direct)
+        uses: softprops/action-gh-release@v2
         with:
-          name: PhoneGamepad-win-x64
-          path: |
-            out/PhoneGamepad.exe
-            out/adb.exe
-            out/AdbWinApi.dll
-            out/AdbWinUsbApi.dll
+          tag_name: latest
+          name: PhoneGamepad (dernière version)
+          body: Build automatique. Télécharge PhoneGamepad-win-x64.zip, extrais-le sur le PC et lance PhoneGamepad.exe.
+          files: PhoneGamepad-win-x64.zip
