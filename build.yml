@@ -1,0 +1,38 @@
+name: Build PhoneGamepad
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compiler
+        run: dotnet publish PhoneGamepad.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out
+
+      - name: Ajouter adb
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://dl.google.com/android/repository/platform-tools-latest-windows.zip -OutFile pt.zip
+          Expand-Archive pt.zip -DestinationPath pt
+          Copy-Item pt/platform-tools/adb.exe, pt/platform-tools/AdbWinApi.dll, pt/platform-tools/AdbWinUsbApi.dll out/
+
+      - name: Publier le résultat
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneGamepad-win-x64
+          path: |
+            out/PhoneGamepad.exe
+            out/adb.exe
+            out/AdbWinApi.dll
+            out/AdbWinUsbApi.dll
